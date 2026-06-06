@@ -1,10 +1,11 @@
 "use client";
 import React, { useState, useCallback, useEffect } from "react";
-import { getRandomParagraph } from "@/lib/paragraph";
+import { getRandomPassage, getNextPassage, ShorthandPassage } from "@/lib/shorthandData";
+import ShorthandBox from "./Shorthandbox";
 import { useTimer } from "@/hooks/useTimer";
 import { useTypingStats } from "@/hooks/useTypingStats";
 import { TestStatus } from "@/types/typing";
-import Paragraph from "./Paragraph";
+// import Paragraph from "./Paragraph";
 import TypingInput from "./TypingInput";
 import Stats from "./Stats";
 import Timer from "./Timer";
@@ -14,7 +15,8 @@ const DURATION_OPTIONS = [30, 60, 120] as const;
 type Duration = (typeof DURATION_OPTIONS)[number];
 
 export default function TypingTest() {
-  const [paragraph, setParagraph] = useState("");
+  const [passage, setPassage] = useState<ShorthandPassage | null>(null);
+const paragraph = passage?.english ?? "";
   const [typed, setTyped] = useState("");
   const [status, setStatus] = useState<TestStatus>("idle");
   const [duration, setDuration] = useState<Duration>(60);
@@ -24,9 +26,9 @@ export default function TypingTest() {
 
   const isComplete = typed.length >= paragraph.length;
 
-  useEffect(() => {
-    setParagraph(getRandomParagraph());
-  }, []);
+ useEffect(() => {
+  setPassage(getRandomPassage());
+}, []);
 
   useEffect(() => {
     if ((isFinished || isComplete) && status === "running") {
@@ -53,13 +55,12 @@ export default function TypingTest() {
     setStatus("idle");
     reset();
   }, [reset]);
-
-  const handleNewText = useCallback(() => {
-    setParagraph(getRandomParagraph());
-    setTyped("");
-    setStatus("idle");
-    reset();
-  }, [reset]);
+const handleNewText = useCallback(() => {
+  setPassage(prev => prev ? getNextPassage(prev.id) : getRandomPassage());
+  setTyped("");
+  setStatus("idle");
+  reset();
+}, [reset]);
 
   const handleDuration = (d: Duration) => {
     if (status !== "idle") return;
@@ -126,7 +127,7 @@ export default function TypingTest() {
           </div>
 
           {/* Paragraph display */}
-          <Paragraph charStates={charStates} currentIndex={typed.length} />
+       {passage && <ShorthandBox passage={passage} />}
 
           {/* Typing input */}
           <TypingInput
@@ -164,3 +165,4 @@ export default function TypingTest() {
     </div>
   );
 }
+
